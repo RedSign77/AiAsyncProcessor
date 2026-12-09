@@ -209,7 +209,7 @@ it retries, it will always end up in the DLQ after the retry limit.
 **Q: Does this module talk to OpenAI or any AI provider directly?**
 A: No. `AiAsyncProcessor` is provider-agnostic queue infrastructure. AI calls
 happen inside your task handler, using whatever client you inject (e.g.
-`WebtechSolutions\AiCore\Api\AiClientInterface`).
+`WebtechSolutions\AiCore\Api\GatewayClientInterface`).
 
 **Q: Can I publish and process on the `db` connection instead of `amqp`?**
 A: The `db` connection is declared as a disabled fallback in
