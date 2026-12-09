@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace WebtechSolutions\AiAsyncProcessor\Model\Queue;
 
 use Psr\Log\LoggerInterface;
+use WebtechSolutions\AiAsyncProcessor\Api\NonRetryableExceptionInterface;
 use WebtechSolutions\AiAsyncProcessor\Model\TaskPool;
 
 class Consumer
@@ -68,6 +69,15 @@ class Consumer
             $this->maxRetries,
             $e->getMessage()
         ), ['payload' => $payload]);
+
+        if ($e instanceof NonRetryableExceptionInterface) {
+            $this->logger->critical(sprintf(
+                'AiAsyncProcessor: task "%s" failed with a non-retryable error, routing to Dead Letter Queue',
+                $taskType
+            ), ['payload' => $payload]);
+
+            throw $e;
+        }
 
         if ($retryCount < $this->maxRetries) {
             $this->taskPublisher->publish($taskType, $payload, $retryCount + 1);

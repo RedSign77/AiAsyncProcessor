@@ -15,6 +15,7 @@ namespace WebtechSolutions\AiAsyncProcessor\Test\Unit\Model\Queue;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use WebtechSolutions\AiAsyncProcessor\Api\NonRetryableExceptionInterface;
 use WebtechSolutions\AiAsyncProcessor\Api\TaskHandlerInterface;
 use WebtechSolutions\AiAsyncProcessor\Model\Queue\Consumer;
 use WebtechSolutions\AiAsyncProcessor\Model\Queue\TaskPublisher;
@@ -112,6 +113,27 @@ class ConsumerTest extends TestCase
             'task_type'   => 'fraud_check',
             'payload'     => ['order_id' => 1],
             'retry_count' => 3,
+        ]));
+    }
+
+    public function testNonRetryableFailureGoesStraightToDeadLetterQueue(): void
+    {
+        $exception = new class('Quota exhausted') extends \RuntimeException implements NonRetryableExceptionInterface {
+        };
+        $handler = $this->createMock(TaskHandlerInterface::class);
+        $handler->method('execute')->willThrowException($exception);
+        $this->taskPool->method('get')->willReturn($handler);
+
+        $this->taskPublisher->expects($this->never())->method('publish');
+        $this->logger->expects($this->once())->method('critical');
+
+        $this->expectExceptionObject($exception);
+
+        // First attempt, retries left: a retryable error would be republished here
+        $this->createConsumer(3)->process(json_encode([
+            'task_type'   => 'fraud_check',
+            'payload'     => ['order_id' => 1],
+            'retry_count' => 0,
         ]));
     }
 }

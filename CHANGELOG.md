@@ -1,5 +1,10 @@
 # AiAsyncProcessor Changelog
 
+## [1.1.0] — 2026-12-09
+
+### Changed
+- Tasks that fail for a reason a retry cannot fix (for example an exhausted credit quota or a rejected API key) now go straight to the error queue instead of being retried
+
 ## [1.0.0] — 2026-07-28
 
 ### Added
